@@ -1,4 +1,4 @@
-# login2.py — 保存 Binance 登录 session
+# login.py — 保存 Binance 登录 session
 import os
 from playwright.sync_api import sync_playwright
 

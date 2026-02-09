@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交易员详情 - Smart Money</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-page: #f5f7fa;
+            --bg-card: #ffffff;
+            --bg-hover: #f8f9fa;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --text-muted: #999999;
+            --border-light: #e8e8e8;
+            --border-medium: #d1d1d1;
+            --accent-primary: #1890ff;
+            --accent-success: #52c41a;
+            --accent-danger: #ff4d4f;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+            --radius: 8px;
+            --font: 'Noto Sans SC', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-page);
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+
+        .header {
+            background: white;
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-light);
+        }
+
+        .trader-header {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .trader-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 40px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(102,126,234,0.3);
+        }
+
+        .trader-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .trader-meta h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .trader-id {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-family: 'Courier New', monospace;
+        }
+
+        .actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            font-family: var(--font);
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button.btn-secondary {
+            background: white;
+            color: var(--text-primary);
+            border: 1px solid var(--border-medium);
+        }
+
+        button.btn-secondary:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        button.btn-danger {
+            background: var(--accent-danger);
+            color: white;
+        }
+
+        button.btn-danger:hover {
+            background: #ff7875;
+        }
+
+        .section {
+            background: white;
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-light);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .info-card {
+            background: var(--bg-page);
+            border-radius: var(--radius);
+            padding: 16px;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .info-value {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .positive { color: var(--accent-success); }
+        .negative { color: var(--accent-danger); }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            background: var(--bg-page);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 12px;
+            border-bottom: 2px solid var(--border-medium);
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        tr:hover td {
+            background: var(--bg-hover);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+            background: var(--bg-page);
+            border-radius: var(--radius);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div v-if="loading" class="loading">加载中...</div>
+            
+            <template v-else>
+                <div class="header">
+                    <div class="trader-header">
+                        <div class="trader-avatar">
+                            <img v-if="trader.avatar_url" :src="trader.avatar_url">
+                            <span v-else>{{ (trader.trader_name || '?')[0] }}</span>
+                        </div>
+                        <div class="trader-meta">
+                            <h1>{{ trader.trader_name || '未知交易员' }}</h1>
+                            <div class="trader-id">{{ trader.top_trader_id }}</div>
+                            <div class="actions">
+                                <button class="btn-secondary" @click="window.close()">关闭窗口</button>
+                                <button class="btn-secondary" @click="refresh">刷新数据</button>
+                                <button class="btn-danger" @click="deleteTrader">删除交易员</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3 class="section-title">基础信息</h3>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <div class="info-label">账户总额 (USDT)</div>
+                            <div class="info-value">
+                                {{ ((trader.um_margin_balance || 0) + (trader.cm_margin_balance || 0)).toFixed(0) }}
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">U本位余额</div>
+                            <div class="info-value">{{ (trader.um_margin_balance || 0).toFixed(0) }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">币本位余额</div>
+                            <div class="info-value">{{ (trader.cm_margin_balance || 0).toFixed(0) }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">订阅人数</div>
+                            <div class="info-value">{{ trader.subscribers || 0 }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3 class="section-title">战绩</h3>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <div class="info-label">累计盈亏 (USDT)</div>
+                            <div class="info-value" :class="trader.pnl >= 0 ? 'positive' : 'negative'">
+                                {{ trader.pnl >= 0 ? '+' : '' }}{{ (trader.pnl || 0).toFixed(0) }}
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">ROI (%)</div>
+                            <div class="info-value" :class="trader.roi >= 0 ? 'positive' : 'negative'">
+                                {{ (trader.roi || 0).toFixed(2) }}
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">胜率 (%)</div>
+                            <div class="info-value">{{ ((trader.win_rate || 0) * 100).toFixed(1) }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">最大回撤 (%)</div>
+                            <div class="info-value negative">{{ (trader.max_drawdown || 0).toFixed(2) }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">活跃天数</div>
+                            <div class="info-value">{{ trader.days_active || 0 }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">净转入 (USDT)</div>
+                            <div class="info-value">{{ (trader.net_transfer || 0).toFixed(0) }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3 class="section-title">当前持仓</h3>
+                    <table v-if="positions.length > 0">
+                        <thead>
+                            <tr>
+                                <th>币种</th>
+                                <th>方向</th>
+                                <th>杠杆</th>
+                                <th>入场价</th>
+                                <th>当前价</th>
+                                <th>持仓量</th>
+                                <th>持仓价值 (USDT)</th>
+                                <th>未实现盈亏 (USDT)</th>
+                                <th>ROE (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="pos in positions" :key="pos.symbol + pos.side">
+                                <td style="font-weight: 600;">{{ pos.symbol }}</td>
+                                <td :style="{color: pos.side === 'LONG' ? 'var(--accent-success)' : 'var(--accent-danger)', fontWeight: 600}">
+                                    {{ pos.side === 'LONG' ? '做多' : '做空' }}
+                                </td>
+                                <td>{{ pos.leverage }}x</td>
+                                <td>{{ (pos.entry_price || 0).toFixed(4) }}</td>
+                                <td>{{ (pos.mark_price || 0).toFixed(4) }}</td>
+                                <td>{{ (pos.position_amount || 0).toFixed(4) }}</td>
+                                <td>{{ (pos.position_value || 0).toFixed(2) }}</td>
+                                <td :class="pos.unrealized_pnl >= 0 ? 'positive' : 'negative'" style="font-weight: 600;">
+                                    {{ pos.unrealized_pnl >= 0 ? '+' : '' }}{{ (pos.unrealized_pnl || 0).toFixed(2) }}
+                                </td>
+                                <td :class="pos.roe >= 0 ? 'positive' : 'negative'" style="font-weight: 600;">
+                                    {{ pos.roe >= 0 ? '+' : '' }}{{ (pos.roe || 0).toFixed(2) }}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else class="empty">暂无持仓</div>
+                </div>
+
+                <div class="section">
+                    <h3 class="section-title">交易记录</h3>
+                    <table v-if="trades.length > 0">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>币种</th>
+                                <th>方向</th>
+                                <th>价格</th>
+                                <th>数量</th>
+                                <th>交易额 (USDT)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="trade in trades" :key="trade.timestamp">
+                                <td>{{ trade.trade_time }}</td>
+                                <td style="font-weight: 600;">{{ trade.symbol }}</td>
+                                <td :style="{color: trade.side === 'BUY' ? 'var(--accent-success)' : 'var(--accent-danger)', fontWeight: 600}">
+                                    {{ trade.side === 'BUY' ? '买入' : '卖出' }}
+                                </td>
+                                <td>{{ trade.price }}</td>
+                                <td>{{ trade.amount }}</td>
+                                <td>{{ (trade.price * trade.amount).toFixed(2) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else class="empty">暂无交易记录</div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    traderId: '',
+                    trader: {},
+                    positions: [],
+                    trades: [],
+                    loading: true,
+                    apiBase: 'http://localhost:5000/api'
+                }
+            },
+            mounted() {
+                const params = new URLSearchParams(window.location.search);
+                this.traderId = params.get('id');
+                
+                if (!this.traderId) {
+                    alert('缺少交易员 ID');
+                    window.close();
+                    return;
+                }
+                
+                this.loadData();
+            },
+            methods: {
+                async loadData() {
+                    this.loading = true;
+                    try {
+                        const [traderRes, posRes, tradesRes] = await Promise.all([
+                            fetch(`${this.apiBase}/traders/${this.traderId}`),
+                            fetch(`${this.apiBase}/positions/${this.traderId}`),
+                            fetch(`${this.apiBase}/trades/${this.traderId}?limit=100`)
+                        ]);
+
+                        const [traderData, posData, tradesData] = await Promise.all([
+                            traderRes.json(),
+                            posRes.json(),
+                            tradesRes.json()
+                        ]);
+
+                        if (traderData.success) this.trader = traderData.data;
+                        if (posData.success) this.positions = posData.data;
+                        if (tradesData.success) this.trades = tradesData.data;
+                    } catch (err) {
+                        console.error(err);
+                        alert('加载失败：' + err.message);
+                    }
+                    this.loading = false;
+                },
+                async refresh() {
+                    await this.loadData();
+                },
+                async deleteTrader() {
+                    if (!confirm('确定删除该交易员及其所有数据？此操作不可撤销。')) return;
+
+                    try {
+                        const res = await fetch(`${this.apiBase}/traders/${this.traderId}`, {
+                            method: 'DELETE'
+                        });
+                        const data = await res.json();
+                        
+                        if (data.success) {
+                            alert('删除成功');
+                            window.close();
+                        } else {
+                            alert('删除失败：' + data.error);
+                        }
+                    } catch (err) {
+                        alert('删除失败：' + err.message);
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

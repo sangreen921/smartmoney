@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Money Pro | 实时监控系统</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-body: #f0f2f5;
+            --bg-panel: #ffffff;
+            --primary: #2f54eb;
+            --success: #00b42a;
+            --danger: #f53f3f;
+            --text-main: #1d2129;
+            --text-sub: #4e5969;
+            --text-dis: #86909c;
+            --border-color: #e5e6eb;
+            --font-mono: 'JetBrains Mono', monospace;
+            --shadow-flat: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            font-size: 13px;
+        }
+
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* --- Header --- */
+        header {
+            background: #001529;
+            color: white;
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo-box { display: flex; align-items: center; gap: 10px; }
+        .logo-icon { 
+            background: var(--primary); 
+            width: 28px; height: 28px; 
+            border-radius: 4px; 
+            display: grid; place-items: center; 
+            font-weight: bold;
+        }
+        .logo-text { font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+
+        .header-stats { display: flex; gap: 32px; }
+        .h-stat { text-align: right; }
+        .h-stat-label { font-size: 11px; color: #86909c; display: block; }
+        .h-stat-value { font-family: var(--font-mono); font-size: 15px; color: #ffffff; font-weight: 500; }
+
+        /* --- Main Layout --- */
+        .container {
+            max-width: 1680px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 16px;
+        }
+
+        .top-bar {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        /* --- Components --- */
+        .card {
+            background: var(--bg-panel);
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title { font-size: 14px; font-weight: 600; color: var(--text-main); }
+        .card-badge { 
+            background: #f2f3f5; 
+            padding: 2px 8px; 
+            border-radius: 10px; 
+            font-size: 11px; 
+            color: var(--text-sub); 
+        }
+
+        /* --- Trader List --- */
+        .trader-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .trader-item {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .trader-item:hover {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-flat);
+        }
+
+        .trader-main-info {
+            padding: 12px;
+            display: flex;
+            gap: 12px;
+            cursor: pointer;
+            background: #fafafa;
+        }
+
+        .avatar {
+            width: 40px; height: 40px;
+            background: #e8ffea;
+            border-radius: 50%;
+            display: grid; place-items: center;
+            color: var(--success);
+            font-weight: bold;
+            flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .trader-meta { flex: 1; min-width: 0; }
+        .t-name { font-weight: 600; font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .t-id { font-family: var(--font-mono); font-size: 11px; color: var(--text-dis); }
+
+        .t-stats { display: flex; gap: 16px; text-align: right; }
+        .t-stat-val { display: block; font-family: var(--font-mono); font-weight: 600; font-size: 14px; }
+        .t-stat-lbl { font-size: 10px; color: var(--text-dis); }
+
+        /* --- Position Table In Trader Card --- */
+        .pos-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .pos-table th { text-align: left; padding: 6px 12px; color: var(--text-dis); font-weight: normal; background: #fff; border-bottom: 1px solid var(--border-color); }
+        .pos-table td { padding: 8px 12px; border-bottom: 1px dotted var(--border-color); }
+        
+        .side-tag {
+            padding: 2px 4px;
+            border-radius: 2px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .side-long { background: #e8ffea; color: var(--success); }
+        .side-short { background: #fff1f0; color: var(--danger); }
+
+        /* --- Activity Feed (Right Sidebar) --- */
+        .activity-scroll { height: calc(100vh - 160px); overflow-y: auto; padding: 0 12px; }
+        .activity-node {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+        }
+        .act-header { display: flex; justify-content: space-between; margin-bottom: 6px; align-items: center;}
+        .act-trader { font-weight: 600; font-size: 12px; color: var(--primary); }
+        .act-time { font-size: 11px; color: var(--text-dis); }
+        
+        .act-body {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 4px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .act-kv { font-size: 11px; }
+        .act-v { font-family: var(--font-mono); font-weight: 500; float: right; }
+
+        /* --- Analysis Table --- */
+        .analysis-container { grid-column: 1 / -1; }
+        .main-table { width: 100%; border-collapse: collapse; }
+        .main-table th { background: #f7f8fa; padding: 12px; text-align: left; font-size: 12px; color: var(--text-sub); border-bottom: 2px solid var(--border-color); }
+        .main-table td { padding: 12px; border-bottom: 1px solid var(--border-color); font-family: var(--font-mono); }
+
+        .progress-mini {
+            width: 120px;
+            height: 6px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- Buttons & Inputs --- */
+        .btn {
+            padding: 6px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #597ef7; }
+        .btn-outline { border-color: var(--border-color); background: white; color: var(--text-sub); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* --- Modal --- */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: grid; place-items: center; z-index: 2000; }
+        .modal-body { background: white; width: 400px; padding: 24px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .form-input { 
+            width: 100%; padding: 10px; border: 1px solid var(--border-color); 
+            border-radius: 4px; margin: 16px 0; outline: none; font-family: var(--font-mono);
+        }
+        .form-input:focus { border-color: var(--primary); }
+
+        .positive { color: var(--success); }
+        .negative { color: var(--danger); }
+        
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <div class="logo-box">
+                <div class="logo-icon">M</div>
+                <div class="logo-text">SMART MONEY PRO <span style="font-size: 10px; font-weight: normal; opacity: 0.6;">v2.5</span></div>
+            </div>
+            <div class="header-stats">
+                <div class="h-stat">
+                    <span class="h-stat-label">MONITORED</span>
+                    <span class="h-stat-value">{{ stats.total_traders }}</span>
+                </div>
+                <div class="h-stat">
+                    <span class="h-stat-label">POSITIONS</span>
+                    <span class="h-stat-value">{{ stats.total_positions }}</span>
+                </div>
+                <div class="h-stat">
+                    <span class="h-stat-label">TOTAL TRADES</span>
+                    <span class="h-stat-value">{{ stats.total_trades }}</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="container">
+            <div class="top-bar">
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-primary" @click="showAddModal = true"><b>+</b> 添加交易员</button>
+                    <button class="btn btn-outline" @click="refreshData">刷新同步</button>
+                </div>
+                <div class="card-badge" style="font-family: var(--font-mono);">LAST UPDATE: {{ new Date().toLocaleTimeString() }}</div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <section class="card">
+                    <div class="card-header">
+                        <div class="card-title">交易员队列 <span class="card-badge">{{ traders.length }}</span></div>
+                    </div>
+                    
+                    <div v-if="loading" style="padding: 40px; text-align: center; color: var(--text-dis);">正在同步链上数据...</div>
+                    
+                    <div v-else class="trader-grid">
+                        <div v-for="trader in traders" :key="trader.top_trader_id" class="trader-item">
+                            <div class="trader-main-info" @click="openDetail(trader.top_trader_id)">
+                                <div class="avatar">
+                                    <img v-if="trader.avatar_url" :src="trader.avatar_url">
+                                    <span v-else>{{ (trader.trader_name || '?')[0] }}</span>
+                                </div>
+                                <div class="trader-meta">
+                                    <span class="t-name">{{ trader.trader_name || 'Anonymous' }}</span>
+                                    <span class="t-id">{{ trader.top_trader_id }}</span>
+                                </div>
+                                <div class="t-stats">
+                                    <div class="t-stat">
+                                        <span class="t-stat-lbl">BALANCE</span>
+                                        <span class="t-stat-val">{{ formatNumber((trader.um_margin_balance || 0) + (trader.cm_margin_balance || 0)) }}</span>
+                                    </div>
+                                    <div class="t-stat">
+                                        <span class="t-stat-lbl">PNL</span>
+                                        <span class="t-stat-val" :class="trader.pnl >= 0 ? 'positive' : 'negative'">
+                                            {{ trader.pnl >= 0 ? '+' : '' }}{{ formatNumber(trader.pnl) }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <table class="pos-table" v-if="getTraderPositions(trader.top_trader_id).length > 0">
+                                <thead>
+                                    <tr>
+                                        <th>币种</th>
+                                        <th>方向</th>
+                                        <th>杠杆</th>
+                                        <th style="text-align: right;">未实现盈亏</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="pos in getTraderPositions(trader.top_trader_id).slice(0, 3)">
+                                        <td style="font-weight: 600;">{{ pos.symbol }}</td>
+                                        <td>
+                                            <span class="side-tag" :class="pos.side === 'LONG' ? 'side-long' : 'side-short'">
+                                                {{ pos.side === 'LONG' ? 'LONG' : 'SHORT' }}
+                                            </span>
+                                        </td>
+                                        <td>{{ pos.leverage }}x</td>
+                                        <td style="text-align: right; font-family: var(--font-mono);" :class="pos.unrealized_pnl >= 0 ? 'positive' : 'negative'">
+                                            {{ pos.unrealized_pnl >= 0 ? '+' : '' }}{{ formatNumber(pos.unrealized_pnl) }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div v-if="getTraderPositions(trader.top_trader_id).length > 3" 
+                                 style="padding: 8px; text-align: center; font-size: 11px; cursor: pointer; color: var(--primary);"
+                                 @click="openDetail(trader.top_trader_id)">
+                                查看更多 {{ getTraderPositions(trader.top_trader_id).length - 3 }} 个持仓...
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card analysis-container">
+                    <div class="card-header">
+                        <div class="card-title">市场聚合分析 <span class="card-badge">按币种持仓排行</span></div>
+                    </div>
+                    <table class="main-table">
+                        <thead>
+                            <tr>
+                                <th>资产符号</th>
+                                <th>总持仓额</th>
+                                <th>多空资金分布</th>
+                                <th>做多/做空人数</th>
+                                <th>情绪倾向</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(data, symbol) in sortedMarketAnalysis" :key="symbol">
+                                <td style="font-weight: bold; color: var(--primary);">{{ symbol }}</td>
+                                <td>$ {{ formatNumber(data.totalAmount) }}</td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="progress-mini">
+                                            <div :style="{width: data.amountRatio + '%', background: 'var(--success)'}"></div>
+                                            <div :style="{width: (100 - data.amountRatio) + '%', background: 'var(--danger)'}"></div>
+                                        </div>
+                                        <span style="font-size: 10px;">{{ data.amountRatio }}% Long</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="positive">{{ data.longCount }}</span> / <span class="negative">{{ data.shortCount }}</span>
+                                </td>
+                                <td>
+                                    <span v-if="data.countRatio > 60" class="side-tag side-long">看涨为主</span>
+                                    <span v-else-if="data.countRatio < 40" class="side-tag side-short">看跌为主</span>
+                                    <span v-else class="side-tag" style="background: #f0f0f0; color: #666;">势均力敌</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+
+            <aside class="card">
+                <div class="card-header">
+                    <div class="card-title">实时操作流</div>
+                    <div class="card-badge" style="color: var(--success);">LIVE</div>
+                </div>
+                <div class="activity-scroll">
+                    <div v-for="item in activityFeed" :key="item.id" class="activity-node">
+                        <div class="act-header">
+                            <span class="act-trader">{{ item.trader_name || 'Unk' }}</span>
+                            <span class="act-time">{{ formatTime(item.trade_time) }}</span>
+                        </div>
+                        <div class="act-body">
+                            <div class="act-kv">资产: <span class="act-v">{{ item.symbol }}</span></div>
+                            <div class="act-kv">动作: 
+                                <span class="act-v" :class="item.side === 'BUY' ? 'positive' : 'negative'">
+                                    {{ item.side === 'BUY' ? 'BUY / 入场' : 'SELL / 出场' }}
+                                </span>
+                            </div>
+                            <div class="act-kv">价格: <span class="act-v">{{ formatNumber(item.price) }}</span></div>
+                            <div class="act-kv">数量: <span class="act-v">{{ item.amount }}</span></div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <div v-if="showAddModal" class="modal">
+            <div class="modal-body">
+                <h3 style="margin-bottom: 8px;">添加监控对象</h3>
+                <p style="font-size: 12px; color: var(--text-dis);">请输入目标交易员的 19 位数字 ID</p>
+                <input 
+                    type="text" 
+                    class="form-input"
+                    v-model="newTraderId" 
+                    placeholder="Trader ID..."
+                    @keyup.enter="addTrader"
+                >
+                <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                    <button class="btn btn-outline" @click="showAddModal = false">取消</button>
+                    <button class="btn btn-primary" @click="addTrader">开始监控</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() {
+                return {
+                    traders: [],
+                    allPositions: {},
+                    allTrades: [],
+                    stats: { total_traders: 0, total_positions: 0, total_trades: 0 },
+                    loading: false,
+                    showAddModal: false,
+                    newTraderId: '',
+                    apiBase: 'http://localhost:5000/api',
+                    positionCounts: {}
+                }
+            },
+            computed: {
+                activityFeed() {
+                    return this.allTrades
+                        .map(trade => ({
+                            ...trade,
+                            trader_name: this.getTraderName(trade.top_trader_id),
+                            id: `${trade.timestamp}-${trade.symbol}-${trade.top_trader_id}`
+                        }))
+                        .slice(0, 50);
+                },
+                marketAnalysis() {
+                    const analysis = {};
+                    for (const traderId in this.allPositions) {
+                        const positions = this.allPositions[traderId];
+                        positions.forEach(pos => {
+                            const symbol = pos.symbol;
+                            if (!symbol) return;
+                            if (!analysis[symbol]) {
+                                analysis[symbol] = { totalAmount: 0, longAmount: 0, shortAmount: 0, longCount: 0, shortCount: 0 };
+                            }
+                            const amount = pos.position_amount || 0;
+                            analysis[symbol].totalAmount += Math.abs(amount);
+                            if (pos.side === 'LONG') {
+                                analysis[symbol].longAmount += Math.abs(amount);
+                                analysis[symbol].longCount++;
+                            } else if (pos.side === 'SHORT') {
+                                analysis[symbol].shortAmount += Math.abs(amount);
+                                analysis[symbol].shortCount++;
+                            }
+                        });
+                    }
+                    for (const symbol in analysis) {
+                        const data = analysis[symbol];
+                        data.amountRatio = data.totalAmount > 0 ? Math.round(data.longAmount / data.totalAmount * 100) : 50;
+                        data.countRatio = (data.longCount + data.shortCount) > 0 ? Math.round(data.longCount / (data.longCount + data.shortCount) * 100) : 50;
+                    }
+                    return analysis;
+                },
+                sortedMarketAnalysis() {
+                    return Object.keys(this.marketAnalysis)
+                        .sort((a, b) => this.marketAnalysis[b].totalAmount - this.marketAnalysis[a].totalAmount)
+                        .reduce((obj, key) => { obj[key] = this.marketAnalysis[key]; return obj; }, {});
+                }
+            },
+            mounted() {
+                this.loadData().then(() => {
+                    this.loadStats();
+                    this.loadAllTrades();
+                    this.loadAllPositions();
+                });
+                setInterval(() => {
+                    this.loadStats();
+                    this.loadAllTrades();
+                    this.loadAllPositions();
+                }, 30000);
+            },
+            methods: {
+                async loadData() {
+                    this.loading = true;
+                    try {
+                        const res = await fetch(`${this.apiBase}/traders`);
+                        const data = await res.json();
+                        if (data.success) this.traders = data.data;
+                    } catch (err) { console.error(err); }
+                    this.loading = false;
+                },
+                async loadStats() {
+                    try {
+                        const res = await fetch(`${this.apiBase}/stats`);
+                        const data = await res.json();
+                        if (data.success) this.stats = data.data;
+                    } catch (err) { console.error(err); }
+                },
+                async loadAllPositions() {
+                    try {
+                        for (const trader of this.traders) {
+                            const res = await fetch(`${this.apiBase}/positions/${trader.top_trader_id}`);
+                            const data = await res.json();
+                            if (data.success) {
+                                this.allPositions[trader.top_trader_id] = data.data;
+                                this.positionCounts[trader.top_trader_id] = data.data.length;
+                            }
+                        }
+                    } catch (err) { console.error(err); }
+                },
+                async loadAllTrades() {
+                    try {
+                        const promises = this.traders.map(trader =>
+                            fetch(`${this.apiBase}/trades/${trader.top_trader_id}?limit=30`)
+                                .then(res => res.json())
+                                .then(data => data.success ? data.data.map(t => ({...t, top_trader_id: trader.top_trader_id})) : [])
+                        );
+                        const results = await Promise.all(promises);
+                        this.allTrades = results.flat().sort((a, b) => b.timestamp - a.timestamp);
+                    } catch (err) { console.error(err); }
+                },
+                getPositionCount(traderId) { return this.positionCounts[traderId] || 0; },
+                getTraderPositions(traderId) {
+                    return (this.allPositions[traderId] || []).sort((a, b) => (b.position_value || 0) - (a.position_value || 0));
+                },
+                getTraderName(traderId) {
+                    const trader = this.traders.find(t => t.top_trader_id === traderId);
+                    return trader ? trader.trader_name : '未知';
+                },
+                openDetail(traderId) { window.open(`detail.html?id=${traderId}`, '_blank'); },
+                async refreshData() {
+                    this.loading = true;
+                    await Promise.all([this.loadData(), this.loadStats(), this.loadAllTrades(), this.loadAllPositions()]);
+                    this.loading = false;
+                },
+                async addTrader() {
+                    if (!this.newTraderId.trim()) return;
+                    try {
+                        const res = await fetch(`${this.apiBase}/traders`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ trader_id: this.newTraderId })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            alert('添加成功');
+                            this.showAddModal = false;
+                            this.newTraderId = '';
+                            setTimeout(() => this.refreshData(), 1000);
+                        } else {
+                            alert('添加失败：' + data.error);
+                        }
+                    } catch (err) { alert('网络错误：' + err.message); }
+                },
+                formatNumber(num) {
+                    if (!num) return '0.00';
+                    const n = parseFloat(num);
+                    if (Math.abs(n) >= 10000) return (n / 1000).toFixed(1) + 'k';
+                    return n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                },
+                formatTime(timeStr) {
+                    if (!timeStr) return '';
+                    const date = new Date(timeStr);
+                    const now = new Date();
+                    const diff = (now - date) / 1000;
+                    if (diff < 60) return '刚刚';
+                    if (diff < 3600) return Math.floor(diff / 60) + 'm前';
+                    if (diff < 86400) return Math.floor(diff / 3600) + 'h前';
+                    return date.toLocaleDateString();
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
